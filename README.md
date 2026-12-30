@@ -1,6 +1,6 @@
 # Gerador de Clipes de Partidas
 
-Aplicativo em Python que analisa a gravação de uma partida com um modelo Gemma 4 local (via Ollama) e gera os melhores momentos em arquivos de vídeo separados, dando preferência a trechos em que você destrói inimigos. O vídeo é processado no seu computador.
+Aplicativo em Python que analisa a gravação de uma partida com uma IA local (via Ollama), escolhida por você na interface, e gera os melhores momentos em arquivos de vídeo separados, dando preferência a trechos em que você destrói inimigos. O vídeo é processado no seu computador.
 
 ## Requisitos
 
@@ -8,6 +8,7 @@ Aplicativo em Python que analisa a gravação de uma partida com um modelo Gemma
 - Placa NVIDIA com 6 GB de VRAM ou mais (recomendado)
 - Python 3.8 ou superior
 - Ollama atualizado
+- Pelo menos um modelo local com visão (que leia imagens)
 - FFmpeg (inclui o `ffprobe`)
 - Espaço livre em disco para o modelo, o vídeo e os clipes
 
@@ -35,9 +36,9 @@ Abra um terminal novo e confira com `ffmpeg -version` e `ffprobe -version`.
 winget install Ollama.Ollama
 ```
 
-Abra o Ollama e acesse <http://localhost:11434>. Deve aparecer `Ollama is running`.
+Abra o Ollama e acesse <http://127.0.0.1:11434>. Deve aparecer `Ollama is running`.
 
-## 4. Escolher o modelo pela VRAM
+## 4. Baixar um modelo pela VRAM
 
 Para ver a sua VRAM, rode `nvidia-smi` ou abra Gerenciador de Tarefas → Desempenho → GPU.
 
@@ -51,19 +52,13 @@ Para ver a sua VRAM, rode `nvidia-smi` ou abra Gerenciador de Tarefas → Desemp
 
 São pontos de partida: o uso real de memória é maior que o download e varia com o contexto e os outros programas abertos. Se faltar memória, use o modelo da linha anterior da tabela. Modelos menores tendem a errar mais na identificação de abates. Sem placa compatível, o Ollama usa o processador, o que é bem mais lento.
 
-Depois de baixar, abra o `Gerador.py` e ajuste esta linha com o nome do modelo escolhido:
+Não é preciso editar o código: o modelo é escolhido na interface.
 
-```python
-MODELO = "gemma4:12b"
-```
-
-Teste o modelo:
+Teste o modelo (troque pelo nome que você baixou):
 
 ```powershell
 ollama run gemma4:12b "olá"
 ```
-
-(troque pelo nome que você baixou)
 
 ## 5. Executar
 
@@ -77,15 +72,30 @@ O navegador abre em <http://127.0.0.1:8001>. Para sair, pressione `Ctrl+C` no te
 
 ## Como usar
 
-1. **Vídeo da partida:** selecione o arquivo gravado (por exemplo, MP4).
-2. **Nome do jogo:** ex.: `World of Tanks HEAT`.
-3. **Como aparece um abate seu na tela:** opcional, mas ajuda muito. Descreva o aviso, ícone ou texto que o jogo mostra.
-4. **Quantidade máxima de clipes:** de 1 a 20.
-5. **Duração de cada clipe:** de 10 a 120 segundos.
-6. Clique em **Gerar clipes** e aguarde. A página mostra o progresso.
-7. Ao terminar, baixe os clipes pelos links ou abra a pasta indicada.
+1. **Modelo de IA:** escolha na lista. O mais indicado já vem selecionado.
+2. **Vídeo da partida:** selecione o arquivo gravado (por exemplo, MP4).
+3. **Nome do jogo:** ex.: `World of Tanks HEAT`.
+4. **Como aparece um abate seu na tela:** opcional, mas ajuda muito. Descreva o aviso, ícone ou texto que o jogo mostra.
+5. **Quantidade máxima de clipes:** de 1 a 20.
+6. **Duração de cada clipe:** de 10 a 120 segundos.
+7. Clique em **Gerar clipes** e aguarde. A página mostra o progresso.
+8. Ao terminar, baixe os clipes pelos links ou abra a pasta indicada.
 
 Os arquivos ficam em `clipes\AAAAMMDD_HHMMSS\clipe_01.mp4`, `clipe_02.mp4` e assim por diante. A cópia enviada ao programa é apagada no fim; o vídeo original não é alterado.
+
+## Seleção do modelo de IA
+
+A lista mostra os modelos locais instalados no Ollama, com o tamanho de cada um. Modelos em nuvem não aparecem.
+
+- **★ mais indicado:** sugestão entre os modelos com visão.
+- **não lê imagens:** o modelo aparece desabilitado.
+
+Ordem de preferência das famílias: `gemma4`, `qwen3-vl`, `qwen2.5vl`, `gemma3`, `minicpm-v`, `llama3.2-vision` e `llava`.
+
+- **Com placa NVIDIA detectada:** prioriza os modelos que cabem na VRAM, depois a família. Na mesma família, escolhe o maior que cabe (ou o menor, se nenhum couber).
+- **Sem placa detectada:** prioriza o `gemma4:12b`; na falta dele, segue a família e o menor tamanho.
+
+A indicação é uma estimativa, não um teste de desempenho. Após instalar um modelo novo, recarregue a página.
 
 ## Como os momentos são escolhidos
 
@@ -103,8 +113,10 @@ A IA pode errar. Confira os clipes antes de publicar. Comece testando com um ví
 |---|---|
 | `Instale o FFmpeg...` | Instale o FFmpeg e abra um terminal novo. |
 | `WinError 10061` | O Ollama não está respondendo. Abra-o e envie o vídeo de novo. |
-| `model not found` | Rode o `ollama pull` e confira a linha `MODELO`. |
-| `out of memory` | Feche o jogo e o OBS, ou use um modelo menor. |
+| Lista de modelos vazia | Abra o Ollama, confira com `ollama list` e recarregue a página. |
+| `Nenhum modelo com visão instalado` | Rode `ollama pull` com um modelo da tabela. |
+| `model not found` | Recarregue a página e escolha um modelo da lista. |
+| `out of memory` | Feche o jogo e o OBS, ou escolha um modelo menor. |
 | `CUDA error: shared object initialization failed` | Rode `setx CUDA_MODULE_LOADING EAGER` e reinicie o Ollama. Se continuar, rode `setx OLLAMA_FLASH_ATTENTION 0`, reinicie de novo e atualize o driver da NVIDIA. |
 | Porta 8001 em uso | Feche a outra janela do programa ou mude `PORTA` no código. |
 
